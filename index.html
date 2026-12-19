@@ -106,13 +106,15 @@ const uid=()=>Math.random().toString(36).slice(2,8);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>(Math.round(n*100)/100).toLocaleString('en')+' ج.م';
 const SYS=[['سيستم كاشير سوبر ماركت',0],['سيستم كاشير محل بن',3],['سيستم كاشير مطعم',1],['سيستم كاشير مطعم شرقي',9],['سيستم كاشير صيدلية',5],['سيستم كاشير حلاق',4]];
-const PKI=[['سيستم كاشير صيدلية',1200,'💊','صيدلية','سيستم كاشير صيدلية',5],['سيستم كاشير محلات ملابس',2000,'👕','محل ملابس','',6],['سيستم كاشير مطاعم',1700,'🍽️','مطعم','سيستم كاشير مطعم',1],['سيستم كاشير مطاحن بن',1300,'🫘','مطحن بن','سيستم كاشير محل بن',3],['سيستم كاشير كافيهات',1500,'☕','كافيه','',2],['سيستم كاشير صالون حلاقة',1000,'💈','صالون حلاقة','سيستم كاشير حلاق',4],['سيستم كاشير صالون تجميل حريمي',1700,'💅','صالون تجميل حريمي','',10]];
+const PKI=[['سيستم كاشير صيدلية',1200,'💊','صيدلية','سيستم كاشير صيدلية',5],['سيستم كاشير محلات ملابس',2000,'👕','محل ملابس','',6],['سيستم كاشير مطاعم',1700,'🍽️','مطعم','سيستم كاشير مطعم',1],['سيستم كاشير مطاحن بن',1300,'🫘','مطحن بن','سيستم كاشير محل بن',3],['سيستم كاشير كافيهات',1500,'☕','كافيه','',2],['سيستم كاشير صالون حلاقة',1000,'💈','صالون حلاقة','سيستم كاشير حلاق',4],['سيستم كاشير صالون تجميل حريمي',1700,'💅','صالون تجميل حريمي','',10],['سيستم إيجار سيارات',2000,'🚗','تأجير سيارات','',11],['سيستم تصليح سيارات',1600,'🔧','ورشة تصليح سيارات','',11],['سيستم محلات أدوات منزلية',1500,'🏠','محل أدوات منزلية','',12],['سيستم مكتبات',1500,'📚','مكتبة','',13]];
+const PKN=PKI.slice(7);
 const mkPk=(name,m,off,free)=>({id:uid(),name,k:'pkg',m,c:8,items:PKI.map(x=>({id:uid(),n:x[0],p:free?0:x[1]-off,e:x[2],a:x[3],sy:x[4],c:x[5]}))});
 let S={co:{name:'Bakira',sub:'International for Programming',p1:'01130405039',p2:'01037379928',addr:'',logo:'',rep:'حاتم عادل منصور محمد',repId:'29903300105172'},vat:false,invs:[],inv:1,edit:false,cur:'ct',cart:[],
 pages:[],ct:{client:'',nid:'',cphone:'',caddr:'',act:'',plan:'',price:'',months:'12',day:'',start:'',pay:'يُسدد المبلغ بالكامل عند التوقيع على العقد'}};
 try{const x=JSON.parse(localStorage.getItem('bk-pos5')||'null');if(x&&x.pages){S=Object.assign(S,x,{cart:[],edit:false})}}catch(e){}
 if(!S.seeded){S.seeded=1;if(!S.pages.length)S.pages=SYS.map(([n,c])=>({id:uid(),name:n,c,items:[]}))}
 if(!S.seeded2){S.seeded2=1;S.pages.push(mkPk('باقات VIP',12,0),mkPk('باقات عادية',6,200),mkPk('Special Order',24,0,1))}
+if(!S.seeded3){S.seeded3=1;S.pages.filter(x=>x.k==='pkg').forEach(pg=>PKN.forEach(x=>{if(!pg.items.some(i=>i.n===x[0]))pg.items.push({id:uid(),n:x[0],p:pg.m===24?0:x[1]-(pg.m===6?200:0),e:x[2],a:x[3],sy:x[4],c:x[5]})}))}
 const save=()=>{try{localStorage.setItem('bk-pos5',JSON.stringify(S))}catch(e){}};
 const logo=()=>S.co.logo||LOGO;
 const page=()=>S.pages.find(p=>p.id===S.cur);
@@ -193,6 +195,9 @@ function invoices(){
 const EC=[['🛒 سوبر ماركت','🛒 🥛 🍞 🥚 🧀 🍎 🥦 🍗 🧴 🧻 🥤 🍫'],['🍽️ مطعم','🍽️ 🍔 🍕 🌯 🍗 🍟 🥗 🍝 🍛 🥩 🐟 🍳'],['☕ كافيه','☕ 🍵 🧋 🥤 🧃 🍰 🥐 🍪 🍩 🧊 🥛 🍯'],['🫘 محل بن','🫘 ☕ 🌰 🥜 🍫 🍪 🫖 🌿 🥄 🧂 🍬 🍵'],['💈 حلاق','💈 ✂️ 🪒 🧴 🧼 🧔 🪮 🛁 🪞 🧖'],['💊 صيدلية','💊 💉 🩺 🩹 🧪 🌡️ 🧴 😷 🦷 🩸 🧬 🏥'],['👕 ملابس','👕 👖 👗 👔 🧥 👟 👜 🧢 🧦 👠 🩳 🧣'],['🧁 حلويات','🧁 🍰 🎂 🍩 🍪 🍫 🍬 🍭 🍮 🥧 🍨 🧇'],['📦 عام','📦 🛍️ 🎁 🔧 💡 🔌 📱 🎧 🖨️ 📚 ✏️ 🧹']];
 EC.push(['🥙 مطعم شرقي','🥙 🧆 🍢 🍖 🍚 🫓 🥘 🍲 🥗 🍆 🫘 🍋']);
 EC.push(['💅 صالون تجميل','💅 💄 🧴 🪞 ✂️ 🧖 🌸 🪮 🛁 🧼 💆 🎀']);
+EC.push(['🚗 سيارات','🚗 🚙 🔑 🛞 🔧 ⛽ 🛠️ 🚘 🔋 🧰 🚕 🅿️']);
+EC.push(['🏠 أدوات منزلية','🏠 🍳 🧹 🪣 🧺 🔌 💡 🪑 🧽 🥄 🧴 🛋️']);
+EC.push(['📚 مكتبات','📚 ✏️ 📖 📒 🖊️ 📎 🎒 🗂️ 📐 🖨️ 📝 🖍️']);
 function epGrid(i){return EC[i][1].split(' ').map(e=>`<button type="button" class="mini" style="width:42px;height:42px;font-size:22px" onclick="$('f_e').value='${e}'">${e}</button>`).join('')}
 function pickCat(i){$('epg').innerHTML=epGrid(i)}
 function emojiPicker(c=0){return `<div style="display:grid;gap:8px"><div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px">${EC.map((c,i)=>`<button type="button" class="btn ghost sm" style="white-space:nowrap" onclick="pickCat(${i})">${c[0]}</button>`).join('')}</div><div id="epg" class="epg">${epGrid(c||0)}</div></div>`}
