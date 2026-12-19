@@ -106,10 +106,13 @@ const uid=()=>Math.random().toString(36).slice(2,8);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const money=n=>(Math.round(n*100)/100).toLocaleString('en')+' ج.م';
 const SYS=[['سيستم كاشير سوبر ماركت',0],['سيستم كاشير محل بن',3],['سيستم كاشير مطعم',1],['سيستم كاشير مطعم شرقي',9],['سيستم كاشير صيدلية',5],['سيستم كاشير حلاق',4]];
+const PKI=[['سيستم كاشير صيدلية',1200,'💊','صيدلية','سيستم كاشير صيدلية',5],['سيستم كاشير محلات ملابس',2000,'👕','محل ملابس','',6],['سيستم كاشير مطاعم',1700,'🍽️','مطعم','سيستم كاشير مطعم',1],['سيستم كاشير مطاحن بن',1300,'🫘','مطحن بن','سيستم كاشير محل بن',3],['سيستم كاشير كافيهات',1500,'☕','كافيه','',2],['سيستم كاشير صالون حلاقة',1000,'💈','صالون حلاقة','سيستم كاشير حلاق',4],['سيستم كاشير صالون تجميل حريمي',1700,'💅','صالون تجميل حريمي','',10]];
+const mkPk=(name,m,off,free)=>({id:uid(),name,k:'pkg',m,c:8,items:PKI.map(x=>({id:uid(),n:x[0],p:free?0:x[1]-off,e:x[2],a:x[3],sy:x[4],c:x[5]}))});
 let S={co:{name:'Bakira',sub:'International for Programming',p1:'01130405039',p2:'01037379928',addr:'',logo:'',rep:'حاتم عادل منصور محمد',repId:'29903300105172'},vat:false,invs:[],inv:1,edit:false,cur:'ct',cart:[],
 pages:[],ct:{client:'',nid:'',cphone:'',caddr:'',act:'',plan:'',price:'',months:'12',day:'',start:'',pay:'يُسدد المبلغ بالكامل عند التوقيع على العقد'}};
 try{const x=JSON.parse(localStorage.getItem('bk-pos5')||'null');if(x&&x.pages){S=Object.assign(S,x,{cart:[],edit:false})}}catch(e){}
 if(!S.seeded){S.seeded=1;if(!S.pages.length)S.pages=SYS.map(([n,c])=>({id:uid(),name:n,c,items:[]}))}
+if(!S.seeded2){S.seeded2=1;S.pages.push(mkPk('باقات VIP',12,0),mkPk('باقات عادية',6,200),mkPk('Special Order',24,0,1))}
 const save=()=>{try{localStorage.setItem('bk-pos5',JSON.stringify(S))}catch(e){}};
 const logo=()=>S.co.logo||LOGO;
 const page=()=>S.pages.find(p=>p.id===S.cur);
@@ -125,8 +128,8 @@ function main(){
   if(S.cur==='set')return settings();if(S.cur==='ct')return contract();if(S.cur==='inv')return invoices();
   const p=page();if(!p){$('main').innerHTML=`<div class="empty" style="padding:60px 10px;display:grid;gap:14px;justify-items:center"><p style="font-size:18px;color:var(--text);margin:0">مفيش صفحات لسه</p><button class="btn" onclick="addPage()">+ إضافة أول صفحة</button></div>`;return}
   $('main').innerHTML=`<div class="top"><h1>${esc(p.name)}</h1><button class="btn ${S.edit?'':'ghost'} sm" onclick="S.edit=!S.edit;render()">${S.edit?'تم':'تعديل'}</button></div>
-  <div class="grid">`+p.items.map(i=>S.edit?`<div class="tile"><div class="ctl"><button class="mini" onclick="itemForm('${i.id}')">✎</button><button class="mini x" onclick="delItem('${i.id}')">×</button></div><span class="em">${esc(i.e)}</span><span class="nm">${esc(i.n)}</span><span class="pr">${money(i.p)}</span></div>`:
-  `<button class="tile" onclick="add('${i.id}')"><span class="em">${esc(i.e)}</span><span class="nm">${esc(i.n)}</span><span class="pr">${money(i.p)}</span></button>`).join('')+
+  <div class="grid">`+p.items.map(i=>S.edit?`<div class="tile"><div class="ctl"><button class="mini" onclick="itemForm('${i.id}')">✎</button><button class="mini x" onclick="delItem('${i.id}')">×</button></div><span class="em">${esc(i.e)}</span><span class="nm">${esc(i.n)}</span><span class="pr">${pp(p,i)}</span></div>`:
+  `<button class="tile" onclick="${p.k==='pkg'?`pkg('${i.id}')`:`add('${i.id}')`}"><span class="em">${esc(i.e)}</span><span class="nm">${esc(i.n)}</span><span class="pr">${pp(p,i)}</span></button>`).join('')+
   (S.edit?`<button class="tile add" onclick="itemForm()"><span class="em">＋</span>إضافة أيقونة بيع</button>`:(p.items.length?'':`<div class="empty" style="grid-column:1/-1">الصفحة فاضية. اضغط "تعديل" لإضافة أيقونات البيع.</div>`))+`</div>`;
 }
 function settings(){
@@ -176,6 +179,12 @@ function pay(){
   <div class="row" style="margin-top:12px"><button class="btn sm" onclick="done()">إغلاق</button></div></div>`);S.cart=[];S.vat=false;S.inv++;save();cart();
 }
 function done(){closeM()}
+function dur(m){return m===12?'سنة':m===24?'سنتين':m+' شهور'}
+function pp(p,i){return p.k==='pkg'?(i.p?money(i.p):'حسب الاتفاق')+`<br><small style="color:var(--mut);font-weight:600">مدة العقد: ${dur(p.m)}</small>`:money(i.p)}
+function pkg(id){const p=page(),i=p.items.find(x=>x.id===id);
+ modal(`<div class="modal"><h3>${esc(i.e)} ${esc(i.n)}</h3><div class="tot"><div><span>الباقة</span><span>${esc(p.name)}</span></div><div><span>السعر</span><span>${i.p?money(i.p):'حسب الاتفاق'}</span></div><div><span>مدة العقد</span><span>${dur(p.m)}</span></div></div><button class="btn" onclick="pkgContract('${id}')">إنشاء عقد بهذه الباقة</button><button class="btn ghost" onclick="pkgSys('${id}')">فتح واجهة السيستم</button><div class="row"><button class="btn ghost sm" onclick="closeM()">إغلاق</button></div></div>`)}
+function pkgContract(id){const p=page(),i=p.items.find(x=>x.id===id);Object.assign(S.ct,{plan:i.n+' - '+p.name,price:i.p?String(i.p):'',months:String(p.m),act:i.a||''});S.cur='ct';save();closeM();render()}
+function pkgSys(id){const i=page().items.find(x=>x.id===id),nm=i.sy||i.n;let t=S.pages.find(x=>x.name===nm);if(!t){t={id:uid(),name:nm,c:i.c??8,items:[]};S.pages.push(t)}closeM();S.cur=t.id;S.edit=false;save();render()}
 function showInv(no){const v=S.invs.find(x=>x.no===no),c=S.co;modal(`<div><div class="paper"><div class="hd"><img src="${logo()}" alt="${esc(c.name)}"><b>${esc(c.name)}</b><span>${esc(c.sub)}</span>${c.p1?`<span dir="ltr">📞 ${esc(c.p1)}</span>`:''}${c.p2?`<span dir="ltr">💬 ${esc(c.p2)}</span>`:''}${c.addr?`<span>📍 ${esc(c.addr)}</span>`:''}</div><div style="display:flex;justify-content:space-between"><span>فاتورة رقم ${v.no}</span><span dir="ltr">${v.when}</span></div><table><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>${v.lines.map(l=>`<tr><td>${esc(l.n)}</td><td>${l.q}</td><td>${l.p}</td><td>${l.p*l.q}</td></tr>`).join('')}</table>${v.vat?`<div style="display:flex;justify-content:space-between"><span>ضريبة القيمة المضافة 14%</span><span>${money(v.tx)}</span></div>`:''}<div class="gt"><span>الإجمالي</span><span>${money(v.total)}</span></div><div class="ft">شكرًا لتعاملكم معنا</div></div><div class="row" style="margin-top:12px"><button class="btn sm" onclick="closeM()">إغلاق</button></div></div>`)}
 function invoices(){
  const L=S.invs,sum=L.reduce((a,v)=>a+v.total,0);
@@ -183,6 +192,7 @@ function invoices(){
 }
 const EC=[['🛒 سوبر ماركت','🛒 🥛 🍞 🥚 🧀 🍎 🥦 🍗 🧴 🧻 🥤 🍫'],['🍽️ مطعم','🍽️ 🍔 🍕 🌯 🍗 🍟 🥗 🍝 🍛 🥩 🐟 🍳'],['☕ كافيه','☕ 🍵 🧋 🥤 🧃 🍰 🥐 🍪 🍩 🧊 🥛 🍯'],['🫘 محل بن','🫘 ☕ 🌰 🥜 🍫 🍪 🫖 🌿 🥄 🧂 🍬 🍵'],['💈 حلاق','💈 ✂️ 🪒 🧴 🧼 🧔 🪮 🛁 🪞 🧖'],['💊 صيدلية','💊 💉 🩺 🩹 🧪 🌡️ 🧴 😷 🦷 🩸 🧬 🏥'],['👕 ملابس','👕 👖 👗 👔 🧥 👟 👜 🧢 🧦 👠 🩳 🧣'],['🧁 حلويات','🧁 🍰 🎂 🍩 🍪 🍫 🍬 🍭 🍮 🥧 🍨 🧇'],['📦 عام','📦 🛍️ 🎁 🔧 💡 🔌 📱 🎧 🖨️ 📚 ✏️ 🧹']];
 EC.push(['🥙 مطعم شرقي','🥙 🧆 🍢 🍖 🍚 🫓 🥘 🍲 🥗 🍆 🫘 🍋']);
+EC.push(['💅 صالون تجميل','💅 💄 🧴 🪞 ✂️ 🧖 🌸 🪮 🛁 🧼 💆 🎀']);
 function epGrid(i){return EC[i][1].split(' ').map(e=>`<button type="button" class="mini" style="width:42px;height:42px;font-size:22px" onclick="$('f_e').value='${e}'">${e}</button>`).join('')}
 function pickCat(i){$('epg').innerHTML=epGrid(i)}
 function emojiPicker(c=0){return `<div style="display:grid;gap:8px"><div style="display:flex;gap:6px;overflow-x:auto;padding-bottom:4px">${EC.map((c,i)=>`<button type="button" class="btn ghost sm" style="white-space:nowrap" onclick="pickCat(${i})">${c[0]}</button>`).join('')}</div><div id="epg" class="epg">${epGrid(c||0)}</div></div>`}
