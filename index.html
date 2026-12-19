@@ -82,7 +82,17 @@ aside{flex-direction:row;overflow-x:auto;align-items:center;border-inline-end:0;
 .nav{flex:none}.sp{display:none}
 .cart{border-inline-start:0;border-top:1px solid var(--line)}
 }
-@media print{body *{visibility:hidden}.paper,.paper *{visibility:visible}.ov{position:absolute;background:none;padding:0}.paper{position:absolute;inset:0 auto auto 0;width:80mm}}
+@page{margin:10mm}
+@media print{
+body{background:#fff;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+aside,.cart,.top,.form,#inst,.toast,.ov .row{display:none!important}
+.app{display:block}main{padding:0}.ctwrap{display:block}
+.paper{box-shadow:none;border-radius:0;margin:0}
+.ov{position:static;background:none;padding:0;display:block;overflow:visible}
+body[data-pr="inv"] .app{display:none}
+body[data-pr="inv"] .paper{width:80mm}
+.paper.ctr{max-width:none;width:100%}
+}
 </style>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#0f0e0c">
@@ -178,16 +188,21 @@ function pay(){
   <table><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>${S.cart.map(l=>`<tr><td>${esc(l.n)}</td><td>${l.q}</td><td>${l.p}</td><td>${l.p*l.q}</td></tr>`).join('')}</table>
   ${S.vat?`<div style="display:flex;justify-content:space-between"><span>ضريبة القيمة المضافة 14%</span><span>${money(tx)}</span></div>`:''}
   <div class="gt"><span>الإجمالي</span><span>${money(sub+tx)}</span></div><div class="ft">شكرًا لتعاملكم معنا</div></div>
-  <div class="row" style="margin-top:12px"><button class="btn sm" onclick="done()">إغلاق</button></div></div>`);S.cart=[];S.vat=false;S.inv++;save();cart();
+  <div class="row" style="margin-top:12px"><button class="btn ghost sm" onclick="sendInv(${S.inv})">إرسال</button><button class="btn sm" onclick="doPrint('inv')">طباعة</button><button class="btn ghost sm" onclick="done()">إغلاق</button></div></div>`);S.cart=[];S.vat=false;S.inv++;save();cart();
 }
 function done(){closeM()}
+function doPrint(k){document.body.dataset.pr=k;window.print()}
+function shareText(t){if(navigator.share){navigator.share({text:t}).catch(()=>{})}else{window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank')}}
+function sendInv(no){const v=S.invs.find(x=>x.no===no),c=S.co;if(!v)return;
+ shareText(`${c.name}\n${c.p1?'📞 '+c.p1+'\n':''}${c.addr?'📍 '+c.addr+'\n':''}\nفاتورة رقم ${v.no}\n${v.when}\n----------\n`+v.lines.map(l=>`${l.n} × ${l.q} = ${l.p*l.q}`).join('\n')+`\n----------\n${v.vat?'ضريبة القيمة المضافة 14%: '+money(v.tx)+'\n':''}الإجمالي: ${money(v.total)}\nشكرًا لتعاملكم معنا`)}
+function sendCt(){shareText($('cp').innerText)}
 function dur(m){return m===12?'سنة':m===24?'سنتين':m+' شهور'}
 function pp(p,i){return p.k==='pkg'?(i.p?money(i.p):'حسب الاتفاق')+`<br><small style="color:var(--mut);font-weight:600">مدة العقد: ${dur(p.m)}</small>`:money(i.p)}
 function pkg(id){const p=page(),i=p.items.find(x=>x.id===id);
  modal(`<div class="modal"><h3>${esc(i.e)} ${esc(i.n)}</h3><div class="tot"><div><span>الباقة</span><span>${esc(p.name)}</span></div><div><span>السعر</span><span>${i.p?money(i.p):'حسب الاتفاق'}</span></div><div><span>مدة العقد</span><span>${dur(p.m)}</span></div></div><button class="btn" onclick="pkgContract('${id}')">إنشاء عقد بهذه الباقة</button><button class="btn ghost" onclick="pkgSys('${id}')">فتح واجهة السيستم</button><div class="row"><button class="btn ghost sm" onclick="closeM()">إغلاق</button></div></div>`)}
 function pkgContract(id){const p=page(),i=p.items.find(x=>x.id===id);Object.assign(S.ct,{plan:i.n+' - '+p.name,price:i.p?String(i.p):'',months:String(p.m),act:i.a||''});S.cur='ct';save();closeM();render()}
 function pkgSys(id){const i=page().items.find(x=>x.id===id),nm=i.sy||i.n;let t=S.pages.find(x=>x.name===nm);if(!t){t={id:uid(),name:nm,c:i.c??8,items:[]};S.pages.push(t)}closeM();S.cur=t.id;S.edit=false;save();render()}
-function showInv(no){const v=S.invs.find(x=>x.no===no),c=S.co;modal(`<div><div class="paper"><div class="hd"><img src="${logo()}" alt="${esc(c.name)}"><b>${esc(c.name)}</b><span>${esc(c.sub)}</span>${c.p1?`<span dir="ltr">📞 ${esc(c.p1)}</span>`:''}${c.p2?`<span dir="ltr">💬 ${esc(c.p2)}</span>`:''}${c.addr?`<span>📍 ${esc(c.addr)}</span>`:''}</div><div style="display:flex;justify-content:space-between"><span>فاتورة رقم ${v.no}</span><span dir="ltr">${v.when}</span></div><table><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>${v.lines.map(l=>`<tr><td>${esc(l.n)}</td><td>${l.q}</td><td>${l.p}</td><td>${l.p*l.q}</td></tr>`).join('')}</table>${v.vat?`<div style="display:flex;justify-content:space-between"><span>ضريبة القيمة المضافة 14%</span><span>${money(v.tx)}</span></div>`:''}<div class="gt"><span>الإجمالي</span><span>${money(v.total)}</span></div><div class="ft">شكرًا لتعاملكم معنا</div></div><div class="row" style="margin-top:12px"><button class="btn sm" onclick="closeM()">إغلاق</button></div></div>`)}
+function showInv(no){const v=S.invs.find(x=>x.no===no),c=S.co;modal(`<div><div class="paper"><div class="hd"><img src="${logo()}" alt="${esc(c.name)}"><b>${esc(c.name)}</b><span>${esc(c.sub)}</span>${c.p1?`<span dir="ltr">📞 ${esc(c.p1)}</span>`:''}${c.p2?`<span dir="ltr">💬 ${esc(c.p2)}</span>`:''}${c.addr?`<span>📍 ${esc(c.addr)}</span>`:''}</div><div style="display:flex;justify-content:space-between"><span>فاتورة رقم ${v.no}</span><span dir="ltr">${v.when}</span></div><table><tr><th>الصنف</th><th>الكمية</th><th>السعر</th><th>الإجمالي</th></tr>${v.lines.map(l=>`<tr><td>${esc(l.n)}</td><td>${l.q}</td><td>${l.p}</td><td>${l.p*l.q}</td></tr>`).join('')}</table>${v.vat?`<div style="display:flex;justify-content:space-between"><span>ضريبة القيمة المضافة 14%</span><span>${money(v.tx)}</span></div>`:''}<div class="gt"><span>الإجمالي</span><span>${money(v.total)}</span></div><div class="ft">شكرًا لتعاملكم معنا</div></div><div class="row" style="margin-top:12px"><button class="btn ghost sm" onclick="sendInv(${v.no})">إرسال</button><button class="btn sm" onclick="doPrint('inv')">طباعة</button><button class="btn ghost sm" onclick="closeM()">إغلاق</button></div></div>`)}
 function invoices(){
  const L=S.invs,sum=L.reduce((a,v)=>a+v.total,0);
  $('main').innerHTML=`<div class="top"><h1>الفواتير الصادرة</h1><span style="color:var(--gold2);font-weight:800">${L.length} فاتورة | ${money(sum)}</span></div><div style="display:grid;gap:8px;max-width:640px">`+(L.length?L.map(v=>`<button class="line" style="grid-template-columns:auto 1fr auto;text-align:start;border:0" onclick="showInv(${v.no})"><b>#${v.no}</b><span dir="ltr" style="text-align:start;color:var(--mut)">${v.when}</span><b>${money(v.total)}</b></button>`).join(''):`<div class="empty">لا توجد فواتير بعد. أي فاتورة تطلع من صفحات البيع بتظهر هنا.</div>`)+`</div>`;
@@ -228,7 +243,7 @@ function ctHTML(){
 }
 function contract(){
  const t=S.ct,F=[['client','اسم العميل'],['nid','الرقم القومي'],['cphone','هاتف العميل'],['caddr','عنوان العميل'],['act','نشاط العميل (مثل: مطعم، صيدلية)'],['plan','الباقة / النظام'],['price','قيمة العقد (ج.م)'],['months','مدة العقد بالشهور']];
- $('main').innerHTML=`<div class="top"><h1>عقد تعاقد</h1><button class="btn sm" onclick="copyCt()">نسخ العقد</button></div><div class="ctwrap"><div class="form">${F.map(([k,l])=>`<label>${l}<input value="${esc(t[k])}" oninput="ctSet('${k}',this.value)"></label>`).join('')}<label>اليوم والتاريخ (مثال: الأحد الموافق 21/12/2026)<input value="${esc(t.day)}" oninput="ctSet('day',this.value)"></label><label>تاريخ بداية العقد<input value="${esc(t.start)}" oninput="ctSet('start',this.value)"></label><label>طريقة السداد<input value="${esc(t.pay)}" oninput="ctSet('pay',this.value)"></label></div><div class="paper ctr" id="cp">${ctHTML()}</div></div>`;
+ $('main').innerHTML=`<div class="top"><h1>عقد تعاقد</h1><div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn ghost sm" onclick="copyCt()">نسخ</button><button class="btn ghost sm" onclick="sendCt()">إرسال</button><button class="btn sm" onclick="doPrint('ct')">طباعة / PDF</button></div></div><div class="ctwrap"><div class="form">${F.map(([k,l])=>`<label>${l}<input value="${esc(t[k])}" oninput="ctSet('${k}',this.value)"></label>`).join('')}<label>اليوم والتاريخ (مثال: الأحد الموافق 21/12/2026)<input value="${esc(t.day)}" oninput="ctSet('day',this.value)"></label><label>تاريخ بداية العقد<input value="${esc(t.start)}" oninput="ctSet('start',this.value)"></label><label>طريقة السداد<input value="${esc(t.pay)}" oninput="ctSet('pay',this.value)"></label></div><div class="paper ctr" id="cp">${ctHTML()}</div></div>`;
 }
 function ctSet(k,x){S.ct[k]=x;save();$('cp').innerHTML=ctHTML()}
 function toast(m){const e=document.createElement('div');e.className='toast';e.textContent=m;document.body.appendChild(e);setTimeout(()=>e.remove(),2200)}
